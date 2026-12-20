@@ -47,6 +47,15 @@ interface SpendCheckViewProps {
 
 const CATEGORIES: ExpenseCategory[] = ['Food', 'Transport', 'School', 'Fun', 'Other'];
 const SCANNER_ELEMENT_ID = 'starhop-qr-reader';
+const FILE_SCANNER_ELEMENT_ID = 'starhop-qr-file-reader';
+const SUPPORTED_FORMATS = [
+  Html5QrcodeSupportedFormats.QR_CODE,
+  Html5QrcodeSupportedFormats.EAN_13,
+  Html5QrcodeSupportedFormats.EAN_8,
+  Html5QrcodeSupportedFormats.UPC_A,
+  Html5QrcodeSupportedFormats.UPC_E,
+  Html5QrcodeSupportedFormats.CODE_128,
+];
 
 export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
   state,
@@ -74,6 +83,7 @@ export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
+  const [readingPhoto, setReadingPhoto] = useState(false);
   const [scanError, setScanError] = useState('');
   const [lastScannedBanner, setLastScannedBanner] = useState('');
 
@@ -185,14 +195,7 @@ export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
     setLastScannedBanner('');
     try {
       const instance = new Html5Qrcode(SCANNER_ELEMENT_ID, {
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.QR_CODE,
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128,
-        ],
+        formatsToSupport: SUPPORTED_FORMATS,
         verbose: false,
       });
       scannerRef.current = instance;
@@ -211,7 +214,7 @@ export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
       scannerRef.current = null;
       setScanning(false);
       setScanError(
-        'Camera access was unavailable. You can still upload a barcode photo or add items manually below.'
+        'Camera access was unavailable. You can still pick a barcode photo from your album or add items manually below.'
       );
     }
   };
@@ -221,13 +224,62 @@ export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
     e.target.value = '';
     if (!file) return;
     setScanError('');
+    setLastScannedBanner('');
+    setReadingPhoto(true);
+
+    // Stop active live camera first so file decoding never conflicts
+    if (scanning) {
+      await stopScanner();
+    }
+
     try {
-      const instance = new Html5Qrcode(SCANNER_ELEMENT_ID, { verbose: false });
-      const decoded = await instance.scanFile(file, true);
-      instance.clear();
-      handleDecodedCode(decoded);
+      // Try native BarcodeDetector first when available (very fast on Android/modern mobile)
+      if ('BarcodeDetector' in window) {
+        try {
+          const DetectorCtor = (
+            window as unknown as {
+              BarcodeDetector: new (opts?: { formats?: string[] }) => {
+                detect: (src: ImageBitmapSource) => Promise<Array<{ rawValue?: string }>>;
+              };
+            }
+          ).BarcodeDetector;
+          const detector = new DetectorCtor({
+            formats: ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+          });
+          const bitmap = await createImageBitmap(file);
+          const results = await detector.detect(bitmap);
+          bitmap.close?.();
+          const hit = results.find((r) => r.rawValue)?.rawValue;
+          if (hit) {
+            handleDecodedCode(hit);
+            return;
+          }
+        } catch {
+          // fall through to html5-qrcode decoder
+        }
+      }
+
+      // Dedicated hidden container so it never clashes with the camera viewport
+      const instance = new Html5Qrcode(FILE_SCANNER_ELEMENT_ID, {
+        formatsToSupport: SUPPORTED_FORMATS,
+        verbose: false,
+      });
+      try {
+        const decoded = await instance.scanFile(file, false);
+        handleDecodedCode(decoded);
+      } finally {
+        try {
+          instance.clear();
+        } catch {
+          // ignore cleanup error
+        }
+      }
     } catch {
-      setScanError('Could not read a QR or barcode from that photo. Try a closer, clearer shot.');
+      setScanError(
+        'Could not read a QR or barcode from that photo. Try cropping closer to the code with good lighting.'
+      );
+    } finally {
+      setReadingPhoto(false);
     }
   };
 
@@ -563,6 +615,8 @@ export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
                 }`}
               />
 
+              <div id={FILE_SCANNER_ELEMENT_ID} className="hidden" aria-hidden="true" />
+
               {scanError && (
                 <p className="mt-3 rounded-xl bg-[#F3D9E1] p-3 text-xs font-medium text-[#8B2F4B] dark:bg-[#431E2D] dark:text-[#F2B6C7]">
                   {scanError}
@@ -599,18 +653,18 @@ export const SpendCheckView: React.FC<SpendCheckViewProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={readingPhoto}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-[#EFE3E8] px-3 text-sm font-semibold text-[#502D55] transition hover:bg-[#E3D2DA] dark:bg-[#3F2745] dark:text-[#F6DBC0] cursor-pointer whitespace-nowrap"
+                  className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-[#EFE3E8] px-3 text-sm font-semibold text-[#502D55] transition hover:bg-[#E3D2DA] disabled:opacity-60 dark:bg-[#3F2745] dark:text-[#F6DBC0] cursor-pointer whitespace-nowrap"
                 >
                   <ImagePlus className="h-4 w-4" />
-                  Photo scan
+                  {readingPhoto ? 'Reading...' : 'Photo scan'}
                 </button>
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  capture="environment"
-                  className="hidden"
+                  className="sr-only"
                   onChange={handleImageScan}
                 />
               </div>

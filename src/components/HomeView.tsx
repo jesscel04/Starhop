@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Calculator, Check, Lock, Pencil, Plus, ScanBarcode } from 'lucide-react';
 import type { SavingsChallenge, SavingsGoal, StarhopState, TabId } from '../types';
 import {
@@ -27,7 +27,7 @@ interface HomeViewProps {
   onToggleChallengeStep: (challengeId: string, stepIndex: number) => void;
 }
 
-const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const HomeView: React.FC<HomeViewProps> = ({
   state,
@@ -39,14 +39,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onToggleChallengeStep,
 }) => {
   const { settings, transactions, goals, challenges, bunny } = state;
+  const [now, setNow] = useState(() => new Date());
   const [editingAllowance, setEditingAllowance] = useState(false);
   const [allowanceDraft, setAllowanceDraft] = useState(String(settings.weeklyAllowance));
   const [bunnyBubble, setBunnyBubble] = useState('');
   const stardust = useMemo(() => computeStardust(state), [state]);
 
-  const todayISO = toLocalDateISO(new Date());
-  const weekStartISO = getStartOfWeekISO(new Date(), settings.weekStartsOn);
-  const daysLeft = getDaysRemainingInWeek(new Date(), settings.weekStartsOn);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const todayISO = toLocalDateISO(now);
+  const liveDateLabel = now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const weekStartISO = getStartOfWeekISO(now, settings.weekStartsOn);
+  const daysLeft = getDaysRemainingInWeek(now, settings.weekStartsOn);
 
   const metrics = useMemo(() => {
     const thisWeekTx = transactions.filter((t) => t.date >= weekStartISO && t.date <= todayISO);
@@ -76,11 +88,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const isFuture = iso > todayISO;
       const isToday = iso === todayISO;
       const [y, m, d] = iso.split('-').map(Number);
-      const weekday = new Date(y, m - 1, d).getDay();
+      const dt = new Date(y, m - 1, d);
+      const weekday = dt.getDay();
+      const shortDate = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const underLimit = !isFuture && totalBudget > 0 && daySpent <= dailyCap;
       return {
         iso,
         label: DAY_LABELS[weekday],
+        dayNum: d,
+        shortDate,
         daySpent,
         isFuture,
         isToday,
@@ -152,7 +168,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Header */}
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-[#725170] dark:text-[#CDB1BE]">This week</p>
+          <p className="text-sm font-medium text-[#725170] dark:text-[#CDB1BE]">{liveDateLabel}</p>
           <h1 className="text-3xl font-bold tracking-tight text-[#2E1B32] dark:text-[#F8F4E9]">
             Your money
           </h1>
@@ -317,19 +333,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Weekly constellation
               </h2>
               <span className="text-xs font-medium text-[#725170] tabular-nums dark:text-[#CDB1BE]">
-                {metrics.earnedStars} of 7 days on pace
+                {metrics.weekDays[0]?.shortDate} – {metrics.weekDays[6]?.shortDate} · {metrics.earnedStars}/7
               </span>
             </div>
-            <div className="relative mt-4 grid grid-cols-7 gap-2">
+            <div className="relative mt-4 grid grid-cols-7 gap-1.5 sm:gap-2">
               {/* subtle connecting constellation line */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute top-[19px] right-6 left-6 h-px bg-[#E6D5DD] dark:bg-[#482D4F]"
               />
               {metrics.weekDays.map((day) => (
-                <div key={day.iso} className="relative flex flex-col items-center gap-1.5">
+                <div key={day.iso} className="relative flex flex-col items-center gap-1">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-semibold transition ${
+                    className={`relative flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold tabular-nums transition ${
                       day.underLimit
                         ? 'bg-[#F6DBC0] text-[#502D55] dark:bg-[#43283B] dark:text-[#F6DBC0]'
                         : day.isToday
@@ -338,18 +354,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         ? 'bg-[#F4ECE4] text-[#977794] dark:bg-[#36223C] dark:text-[#9C8193]'
                         : 'bg-[#F3D9E1] text-[#8B2F4B] dark:bg-[#431E2D] dark:text-[#F2B6C7]'
                     }`}
-                    title={`${day.iso}: ${formatMoney(day.daySpent, settings.currency)} spent`}
+                    title={`${day.shortDate}: ${formatMoney(day.daySpent, settings.currency)} spent`}
                   >
-                    {day.underLimit ? (
-                      <StarSpark className="h-4 w-4" />
-                    ) : (
-                      <span>{day.label}</span>
+                    <span>{day.dayNum}</span>
+                    {day.underLimit && (
+                      <StarSpark className="absolute -top-1 -right-0.5 h-3.5 w-3.5 text-[#935073] dark:text-[#F6DBC0]" />
                     )}
                   </div>
                   <span
-                    className={`text-[11px] font-medium ${
+                    className={`text-[11px] font-medium whitespace-nowrap ${
                       day.isToday
-                        ? 'text-[#502D55] dark:text-[#F6DBC0]'
+                        ? 'font-bold text-[#502D55] dark:text-[#F6DBC0]'
                         : 'text-[#7A5878] dark:text-[#BD9FB0]'
                     }`}
                   >
