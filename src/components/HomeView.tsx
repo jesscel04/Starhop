@@ -77,7 +77,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const isToday = iso === todayISO;
       const [y, m, d] = iso.split('-').map(Number);
       const weekday = new Date(y, m - 1, d).getDay();
-      const underLimit = !isFuture && daySpent <= dailyCap;
+      const underLimit = !isFuture && totalBudget > 0 && daySpent <= dailyCap;
       return {
         iso,
         label: DAY_LABELS[weekday],

@@ -242,7 +242,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-semibold text-[#664668] hover:bg-[#EFE3E8] dark:bg-[#321F38] dark:text-[#DFC6D1] soft-card cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset demo data
+              Load demo data
             </button>
             <button
               type="button"

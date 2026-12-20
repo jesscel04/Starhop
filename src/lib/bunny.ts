@@ -58,16 +58,19 @@ export function computeStardust(state: StarhopState): StardustBreakdown {
   const bonusWeek = state.transactions
     .filter((t) => t.date >= weekStartISO && t.date <= todayISO && t.type === 'income')
     .reduce((acc, t) => acc + t.amount, 0);
-  const dailyCap = (state.settings.weeklyAllowance + bonusWeek) / 7;
+  const totalBudget = state.settings.weeklyAllowance + bonusWeek;
+  const dailyCap = totalBudget / 7;
 
   let weekStars = 0;
-  for (let i = 0; i < 7; i++) {
-    const iso = addDaysISO(weekStartISO, i);
-    if (iso > todayISO) continue;
-    const spent = state.transactions
-      .filter((t) => t.date === iso && t.type === 'expense')
-      .reduce((acc, t) => acc + t.amount, 0);
-    if (spent <= dailyCap) weekStars += 1;
+  if (totalBudget > 0) {
+    for (let i = 0; i < 7; i++) {
+      const iso = addDaysISO(weekStartISO, i);
+      if (iso > todayISO) continue;
+      const spent = state.transactions
+        .filter((t) => t.date === iso && t.type === 'expense')
+        .reduce((acc, t) => acc + t.amount, 0);
+      if (spent <= dailyCap) weekStars += 1;
+    }
   }
   const fromWeekStars = weekStars * 10;
 

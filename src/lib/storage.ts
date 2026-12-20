@@ -163,7 +163,7 @@ export function createStarterState(): StarhopState {
 export function createEmptyState(): StarhopState {
   return {
     settings: {
-      weeklyAllowance: 1500,
+      weeklyAllowance: 0,
       currency: 'PHP',
       theme: 'light',
       weekStartsOn: 1,
@@ -201,14 +201,15 @@ function normalizeBunny(raw?: Partial<BunnyState>): BunnyState {
 export function loadState(): StarhopState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createStarterState();
+    if (!raw) return createEmptyState();
     const parsed = JSON.parse(raw) as Partial<StarhopState>;
     if (!parsed || !parsed.settings || !Array.isArray(parsed.transactions)) {
-      return createStarterState();
+      return createEmptyState();
     }
+    const rawAllowance = Number(parsed.settings.weeklyAllowance);
     return {
       settings: {
-        weeklyAllowance: Number(parsed.settings.weeklyAllowance) || 1750,
+        weeklyAllowance: Number.isFinite(rawAllowance) && rawAllowance >= 0 ? rawAllowance : 0,
         currency: parsed.settings.currency || 'PHP',
         theme: parsed.settings.theme === 'dark' ? 'dark' : 'light',
         weekStartsOn: parsed.settings.weekStartsOn === 0 ? 0 : 1,
@@ -222,7 +223,7 @@ export function loadState(): StarhopState {
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     };
   } catch {
-    return createStarterState();
+    return createEmptyState();
   }
 }
 
@@ -263,9 +264,10 @@ export function parseImportedJSON(raw: string): StarhopState | null {
     const candidate = parsed?.data ?? parsed;
     if (!candidate || typeof candidate !== 'object') return null;
     if (!candidate.settings || !Array.isArray(candidate.transactions)) return null;
+    const rawAllowance = Number(candidate.settings.weeklyAllowance);
     return {
       settings: {
-        weeklyAllowance: Math.max(0, Number(candidate.settings.weeklyAllowance) || 1750),
+        weeklyAllowance: Number.isFinite(rawAllowance) && rawAllowance >= 0 ? rawAllowance : 0,
         currency: candidate.settings.currency || 'PHP',
         theme: candidate.settings.theme === 'dark' ? 'dark' : 'light',
         weekStartsOn: candidate.settings.weekStartsOn === 0 ? 0 : 1,
