@@ -1,0 +1,6 @@
+{
+  "name": "Starhop — Cosmic Bunny Savings Tracker",
+  "description": "An offline-first pocket money tracker, locked savings vault, and custom reverse 52-week savings challenge app with a cosmic bunny pastel theme.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

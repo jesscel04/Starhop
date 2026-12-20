@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Sour Gummy", "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-num: "Sour Gummy", "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Sour Gummy", "Nunito", ui-rounded, ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    background-color: #F8F4E9;
+    color: #2E1B32;
+  }
+
+  html.dark {
+    background-color: #1C1020;
+    color: #F8F4E9;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background-color: inherit;
+    color: inherit;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.cosmic-canvas {
+  background-color: #F8F4E9;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(147, 80, 115, 0.14) 0%, transparent 38%),
+    radial-gradient(circle at 88% 14%, rgba(246, 219, 192, 0.45) 0%, transparent 36%),
+    radial-gradient(circle at 80% 82%, rgba(80, 45, 85, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 18% 76%, rgba(246, 219, 192, 0.32) 0%, transparent 34%),
+    radial-gradient(1.5px 1.5px at 8% 18%, rgba(80, 45, 85, 0.25) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 26% 6%, rgba(147, 80, 115, 0.28) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 44% 22%, rgba(80, 45, 85, 0.2) 50%, transparent 100%),
+    radial-gradient(2px 2px at 68% 10%, rgba(147, 80, 115, 0.24) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 91% 28%, rgba(80, 45, 85, 0.22) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 14% 54%, rgba(147, 80, 115, 0.2) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 84% 62%, rgba(80, 45, 85, 0.18) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 62% 86%, rgba(147, 80, 115, 0.2) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 31% 92%, rgba(80, 45, 85, 0.18) 50%, transparent 100%);
+  background-attachment: fixed;
+}
+
+.dark .cosmic-canvas {
+  background-color: #1C1020;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(147, 80, 115, 0.26) 0%, transparent 40%),
+    radial-gradient(circle at 88% 14%, rgba(246, 219, 192, 0.12) 0%, transparent 36%),
+    radial-gradient(circle at 78% 82%, rgba(80, 45, 85, 0.34) 0%, transparent 42%),
+    radial-gradient(circle at 16% 78%, rgba(147, 80, 115, 0.16) 0%, transparent 36%),
+    radial-gradient(1.5px 1.5px at 8% 18%, rgba(248, 244, 233, 0.48) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 26% 6%, rgba(246, 219, 192, 0.5) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 44% 22%, rgba(248, 244, 233, 0.32) 50%, transparent 100%),
+    radial-gradient(2px 2px at 68% 10%, rgba(248, 244, 233, 0.52) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 91% 28%, rgba(246, 219, 192, 0.42) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 14% 54%, rgba(248, 244, 233, 0.36) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 84% 62%, rgba(246, 219, 192, 0.4) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 62% 86%, rgba(248, 244, 233, 0.32) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 31% 92%, rgba(246, 219, 192, 0.36) 50%, transparent 100%);
+  background-attachment: fixed;
+}
+
+.soft-card {
+  box-shadow: 0 6px 24px -8px rgba(80, 45, 85, 0.11), 0 1px 2px rgba(80, 45, 85, 0.05);
+}
+
+.dark .soft-card {
+  box-shadow: 0 8px 28px -10px rgba(10, 4, 14, 0.55);
+}
+
+.hero-card-shadow {
+  box-shadow: 0 14px 32px -10px rgba(80, 45, 85, 0.42);
+}
+
+.dark .hero-card-shadow {
+  box-shadow: 0 14px 32px -10px rgba(10, 4, 14, 0.72);
+}
+
+@keyframes gentle-pop {
+  0% { transform: scale(0.96); opacity: 0.7; }
+  60% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-gentle-pop {
+  animation: gentle-pop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bunny-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  28% { transform: translateY(3px) scale(1.08, 0.9); }
+  58% { transform: translateY(-13px) scale(0.95, 1.08); }
+  82% { transform: translateY(-2px) scale(1.02, 0.97); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+.animate-bunny-hop {
+  animation: bunny-hop 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes star-burst {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(var(--tx, 0px), var(--ty, -28px)) scale(1.1); opacity: 0; }
+}
+
+.animate-star-burst {
+  animation: star-burst 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
